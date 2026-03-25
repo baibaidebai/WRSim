@@ -176,6 +176,9 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
         case 'status':
           console.log('Status:', message.message);
           
+          // Update connection status to connected
+          setConnectionStatus('connected');
+          
           // Update available controllers
           if (message.controllers) {
             setAvailableControllers(message.controllers);
@@ -304,7 +307,7 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
     resetSimulation,
     switchController,
     applyForce,
-    isConnected: connection.status === 'connected',
+    isConnected: wsRef.current?.readyState === WebSocket.OPEN || connection.status === 'connected',
     isConnecting: connection.status === 'connecting',
     connectionError: connection.error,
   };

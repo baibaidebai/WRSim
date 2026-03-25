@@ -94,22 +94,16 @@ class SimulationProtocol:
         # Pack header
         header = struct.pack(SimulationProtocol.HEADER_FORMAT, timestamp, count)
         
-        # Pack link data using numpy for speed
-        # Create a structured array for efficient packing
-        dtype = np.dtype([
-            ('id', 'i4'),
-            ('pos', '3f4'),
-            ('quat', '4f4')
-        ])
-        
-        # Create structured array
-        link_array = np.zeros(count, dtype=dtype)
-        link_array['id'] = link_ids.astype(np.int32)
-        link_array['pos'] = positions.astype(np.float32)
-        link_array['quat'] = orientations.astype(np.float32)
-        
-        # Convert to bytes
-        link_data = link_array.tobytes()
+        # Pack link data using loop for correct byte order
+        link_data = b''
+        for i in range(count):
+            link_binary = struct.pack(
+                SimulationProtocol.LINK_FORMAT,
+                int(link_ids[i]),
+                float(positions[i][0]), float(positions[i][1]), float(positions[i][2]),
+                float(orientations[i][0]), float(orientations[i][1]), float(orientations[i][2]), float(orientations[i][3])
+            )
+            link_data += link_binary
         
         return header + link_data
     

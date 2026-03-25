@@ -49,6 +49,10 @@ class SimulationEngine:
         self.controller = None
         self.control_frequency = self.target_frequency
         
+        # Control limits
+        self.max_torque = 30.0  # Nm
+        self.max_velocity = 100.0  # rad/s
+        
         # Performance monitoring
         self.step_durations = []
         self.max_step_duration = 0.0
@@ -70,6 +74,9 @@ class SimulationEngine:
         
         # Load robot
         self._load_robot()
+        
+        # Create ground plane
+        self.ground_id = p.loadURDF("plane.urdf")
         
         # Set gravity
         p.setGravity(0, 0, -9.81)
@@ -153,13 +160,24 @@ class SimulationEngine:
     
     def reset_simulation(self):
         """Reset the simulation to initial state"""
-        # Reset robot position
-        start_pos = [0, 0, 0.5]
+        # Reset robot position (higher up to give time to stabilize)
+        start_pos = [0, 0, 0.8]
         start_orn = p.getQuaternionFromEuler([0, 0, 0])
         p.resetBasePositionAndOrientation(self.robot_id, start_pos, start_orn)
         
-        # Reset all joints
+        # Set joint limits and enable motors
         for joint_idx in range(self.num_joints):
+            # Enable motors with zero velocity control to stabilize joints
+            p.setJointMotorControl2(
+                self.robot_id,
+                joint_idx,
+                p.POSITION_CONTROL,
+                targetPosition=0.0,
+                force=self.max_torque,
+                maxVelocity=self.max_velocity
+            )
+            
+            # Reset joint states
             p.resetJointState(self.robot_id, joint_idx, 0.0, 0.0)
         
         # Reset simulation time
